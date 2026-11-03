@@ -48,7 +48,7 @@
             </div>
             <div class="campo">
                 <label>CEP (8 números)</label>
-                <input maxlength="8" type="text" name="cep" value="${cliente.endereco.cep}">
+                <input maxlength="9" type="text" name="cep" id="cep" value="${cliente.endereco.cep}" placeholder="00000-000">
             </div>
             <div class="campo">
                 <label>Rua</label>
@@ -83,9 +83,11 @@
 document.addEventListener("DOMContentLoaded", function () {
     var telefone = document.getElementById("telefone");
     var documento = document.getElementById("documento");
+    var cep = document.getElementById("cep");
     var form = document.querySelector("form.formulario");
     var telAnterior = "";
     var docAnterior = "";
+    var cepAnterior = "";
 
     telefone.addEventListener("input", function (e) {
         var n = this.value.replace(/\D/g, "").slice(0, 11);
@@ -105,6 +107,31 @@ document.addEventListener("DOMContentLoaded", function () {
             this.value = "";
         }
     });
+
+    cep.addEventListener("input", function (e) {
+        var n = this.value.replace(/\D/g, "").slice(0, 8);
+
+        if (e.inputType && e.inputType.indexOf("delete") === 0 && n.length === cepAnterior.length && n.length > 0) {
+            n = n.slice(0, -1);
+        }
+        cepAnterior = n;
+
+        if (n.length > 5) {
+            this.value = n.slice(0, 5) + "-" + n.slice(5);
+        } else {
+            this.value = n;
+        }
+    });
+
+    if (cep.value) {
+        var nCep = cep.value.replace(/\D/g, "").slice(0, 8);
+        cepAnterior = nCep;
+        if (nCep.length > 5) {
+            cep.value = nCep.slice(0, 5) + "-" + nCep.slice(5);
+        } else {
+            cep.value = nCep;
+        }
+    }
 
     documento.addEventListener("input", function (e) {
         var n = this.value.replace(/\D/g, "").slice(0, 14);
@@ -133,6 +160,7 @@ document.addEventListener("DOMContentLoaded", function () {
     form.addEventListener("submit", function () {
         telefone.value = telefone.value.replace(/\D/g, "");
         documento.value = documento.value.replace(/\D/g, "");
+        cep.value = cep.value.replace(/\D/g, "");
     });
 });
 </script>

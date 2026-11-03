@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<fmt:setLocale value="pt_BR"/>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -29,7 +30,7 @@
                 <th>Nome</th>
                 <th>Tamanho</th>
                 <th>Peso</th>
-                <th>Valor unitário</th>
+                <th class="valor">Valor unitário</th>
                 <th>Ações</th>
             </tr>
         </thead>
@@ -47,12 +48,7 @@
                         <td>${produto.nomeDoProduto}</td>
                         <td>${produto.tamanho}</td>
                         <td>${produto.peso} kg</td>
-                        <td> 
-                            <fmt:formatNumber
-                                value="${produto.valor}"
-                                minFractionDigits="2"
-                                maxFractionDigits="2"/> 
-                            </td>
+                        <td class="valor">R$ <fmt:formatNumber value="${produto.valor}" minFractionDigits="2" maxFractionDigits="2"/></td>
                         <td>
                             <div class="acoes">
                                 <a class="botao-claro" href="lancar-produto?acao=editar&id=${produto.id}">Editar</a>

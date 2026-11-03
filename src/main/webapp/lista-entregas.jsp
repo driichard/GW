@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<fmt:setLocale value="pt_BR"/>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -25,7 +26,6 @@
     <table class="tabela">
         <thead>
             <tr>
-                <th>Id</th>
                 <th>Remetente</th>
                 <th>Destinatário</th>
                 <th>Origem</th>
@@ -38,7 +38,7 @@
         <c:choose>
             <c:when test="${empty listaEntregas}">
                 <tr>
-                    <td colspan="7">Nenhuma entrega cadastrada</td>
+                    <td colspan="6">Nenhuma entrega cadastrada</td>
                 </tr>
             </c:when>
             <c:otherwise>
@@ -54,11 +54,10 @@
                         <c:set var="classeStatus" value="status-cancelada"/>
                     </c:if>
                     <tr>
-                        <td>${entrega.id}</td>
                         <td>${entrega.remetente.nome}</td>
                         <td>${entrega.destinatario.nome}</td>
-                        <td>${entrega.origem.texto}</td>
-                        <td>${entrega.destino.texto}</td>
+                        <td class="end">${entrega.origem.texto}</td>
+                        <td class="end">${entrega.destino.texto}</td>
                         <td><span class="status ${classeStatus}">${entrega.status.descricao}</span></td>
                         <td>
                             <div class="acoes">
@@ -79,12 +78,12 @@
                         </td>
                     </tr>
                     <tr>
-                        <td class="detalhe-caixa" colspan="7">
+                        <td class="detalhe-caixa" colspan="6">
                             <c:forEach var="item" items="${entrega.itens}">
                                 <p>
-                                    ${item.quantidade}x [${item.produto.id}]
+                                    ${item.quantidade}x [${item.produto.codigo}]
                                     ${item.produto.nomeDoProduto}
-                                    | Valor unitário: ${item.valorUnitario} R$
+                                    | Valor unitário: <span class="valor">R$ <fmt:formatNumber value="${item.valorUnitario}" minFractionDigits="2" maxFractionDigits="2"/></span>
                                 </p>
                             </c:forEach>
                         </td>
@@ -95,6 +94,22 @@
         </tbody>
     </table>
 </main>
+
+<script>
+function formatarCep(n) {
+    n = (n || "").replace(/\D/g, "").slice(0, 8);
+    if (n.length === 8) {
+        return n.slice(0, 5) + "-" + n.slice(5);
+    }
+    return n;
+}
+
+document.querySelectorAll("td.end").forEach(function (td) {
+    td.textContent = td.textContent.replace(/CEP\s+([\d-]+)/, function (_, n) {
+        return "CEP " + formatarCep(n);
+    });
+});
+</script>
 
 </body>
 </html>

@@ -52,6 +52,13 @@ public class Endereco {
     }
 
     public String getTexto() {
-        return rua + ", " + numero + " - " + cidade + "/" + estado + " CEP " + cep;
+        String cepTexto = cep;
+        if (cep != null) {
+            String n = cep.replaceAll("\\D", "");
+            if (n.length() == 8) {
+                cepTexto = n.substring(0, 5) + "-" + n.substring(5);
+            }
+        }
+        return rua + ", " + numero + " - " + cidade + "/" + estado + " CEP " + cepTexto;
     }
 }

@@ -1,5 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<fmt:setLocale value="pt_BR"/>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -84,7 +86,7 @@
                     <p>
                         ${item.quantidade}x [${item.produto.codigo}]
                         ${item.produto.nomeDoProduto}
-                        | Valor unitário: ${item.valorUnitario} R$
+                        | Valor unitário: R$ <fmt:formatNumber value="${item.valorUnitario}" minFractionDigits="2" maxFractionDigits="2"/>
                     </p>
                     <form method="post" action="lancar-entrega">
                         <input type="hidden" name="acao" value="remover">

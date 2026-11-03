@@ -57,7 +57,7 @@
                 <input maxlength="10" type="text" name="largura" value="${produto.largura}">
             </div>
             <div class="campo">
-                <label>Valor unitário</label>
+                <label>Valor unitário (R$)</label>
                 <input maxlength="10" type="text" name="valor" value="${produto.valor}">
             </div>
         </div>
