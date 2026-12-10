@@ -1,11 +1,8 @@
 package servlet;
 
-import dao.ClienteDAO;
-import db.ConnectionFactory;
 import model.Cliente;
 import model.Endereco;
-import validation.ValidadorCliente;
-import validation.ValidadorEndereco;
+import service.ClienteService;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -13,12 +10,9 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.List;
 
-@WebServlet("/lancar-cliente")
+@WebServlet({"/lancar-cliente", "/lista-clientes"})
 public class ClienteServlet extends HttpServlet {
 
     @Override
@@ -26,6 +20,11 @@ public class ClienteServlet extends HttpServlet {
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
         request.setAttribute("menuAtivo", "clientes");
+
+        if ("/lista-clientes".equals(request.getServletPath())) {
+            mostrarLista(request, response);
+            return;
+        }
 
         if ("editar".equals(request.getParameter("acao"))) {
             editar(request, response);
@@ -41,6 +40,15 @@ public class ClienteServlet extends HttpServlet {
         request.setCharacterEncoding("UTF-8");
         request.setAttribute("menuAtivo", "clientes");
 
+        if ("/lista-clientes".equals(request.getServletPath())) {
+            if ("excluir".equals(request.getParameter("acao"))) {
+                excluir(request, response);
+                return;
+            }
+            mostrarLista(request, response);
+            return;
+        }
+
         if ("salvarAlteracao".equals(request.getParameter("acao"))) {
             salvarAlteracao(request, response);
             return;
@@ -52,11 +60,8 @@ public class ClienteServlet extends HttpServlet {
     private void cadastrarCliente(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         Cliente cliente = montarCliente(request);
-        ValidadorCliente validadorCliente = new ValidadorCliente();
-        ValidadorEndereco validadorEndereco = new ValidadorEndereco();
-        List<String> erros = new ArrayList<>();
-        erros.addAll(validadorCliente.validar(cliente));
-        erros.addAll(validadorEndereco.validar(cliente.getEndereco()));
+        ClienteService clienteService = new ClienteService();
+        List<String> erros = clienteService.validar(cliente);
         if (!erros.isEmpty()) {
             request.setAttribute("erros", erros);
             request.setAttribute("cliente", cliente);
@@ -64,11 +69,11 @@ public class ClienteServlet extends HttpServlet {
             return;
         }
 
-        try (Connection connection = new ConnectionFactory().recuperarConexao()) {
-            new ClienteDAO(connection).salvar(cliente);
+        try {
+            clienteService.salvar(cliente);
             response.sendRedirect("lista-clientes");
-        } catch (SQLException | RuntimeException e) {
-            request.setAttribute("erro", "Erro ao gravar cliente: " + mensagemBanco(e));
+        } catch (RuntimeException e) {
+            request.setAttribute("erro", e.getMessage());
             request.setAttribute("cliente", cliente);
             request.getRequestDispatcher("form-cliente.jsp").forward(request, response);
         }
@@ -78,8 +83,8 @@ public class ClienteServlet extends HttpServlet {
             throws ServletException, IOException {
         String documento = request.getParameter("documento");
 
-        try (Connection connection = new ConnectionFactory().recuperarConexao()) {
-            Cliente cliente = new ClienteDAO(connection).buscarPorDocumento(documento);
+        try {
+            Cliente cliente = new ClienteService().buscarPorDocumento(documento);
             if (cliente == null) {
                 request.setAttribute("erro", "Cliente não encontrado");
                 request.getRequestDispatcher("lista-clientes").forward(request, response);
@@ -90,8 +95,8 @@ public class ClienteServlet extends HttpServlet {
             request.setAttribute("editar", true);
             request.setAttribute("documentoAtual", cliente.getDocumento());
             request.getRequestDispatcher("form-cliente.jsp").forward(request, response);
-        } catch (SQLException | RuntimeException e) {
-            request.setAttribute("erro", "Erro ao buscar cliente: " + mensagemBanco(e));
+        } catch (RuntimeException e) {
+            request.setAttribute("erro", e.getMessage());
             request.getRequestDispatcher("lista-clientes").forward(request, response);
         }
     }
@@ -100,11 +105,8 @@ public class ClienteServlet extends HttpServlet {
             throws ServletException, IOException {
         String documentoAtual = request.getParameter("documentoAtual");
         Cliente cliente = montarCliente(request);
-        ValidadorCliente validadorCliente = new ValidadorCliente();
-        ValidadorEndereco validadorEndereco = new ValidadorEndereco();
-        List<String> erros = new ArrayList<>();
-        erros.addAll(validadorCliente.validar(cliente));
-        erros.addAll(validadorEndereco.validar(cliente.getEndereco()));
+        ClienteService clienteService = new ClienteService();
+        List<String> erros = clienteService.validar(cliente);
         if (!erros.isEmpty()) {
             request.setAttribute("erros", erros);
             request.setAttribute("editar", true);
@@ -114,35 +116,46 @@ public class ClienteServlet extends HttpServlet {
             return;
         }
 
-        try (Connection connection = new ConnectionFactory().recuperarConexao()) {
-            ClienteDAO clienteDAO = new ClienteDAO(connection);
-            Cliente gravado = clienteDAO.buscarPorDocumento(documentoAtual);
-            if (gravado == null) {
-                request.setAttribute("erro", "Cliente não encontrado");
+        try {
+            clienteService.atualizar(documentoAtual, cliente);
+            response.sendRedirect("lista-clientes");
+        } catch (RuntimeException e) {
+            if ("Cliente não encontrado".equals(e.getMessage())) {
+                request.setAttribute("erro", e.getMessage());
                 request.getRequestDispatcher("lista-clientes").forward(request, response);
                 return;
             }
 
-            Endereco endereco = cliente.getEndereco();
-            Endereco enderecoGravado = gravado.getEndereco();
-            if (endereco.getId() > 0 && (enderecoGravado == null || enderecoGravado.getId() != endereco.getId())) {
-                request.setAttribute("erro", "Endereço não encontrado para este cliente");
-                request.setAttribute("editar", true);
-                request.setAttribute("cliente", cliente);
-                request.setAttribute("documentoAtual", documentoAtual);
-                request.getRequestDispatcher("form-cliente.jsp").forward(request, response);
-                return;
-            }
-
-            clienteDAO.atualizar(documentoAtual, cliente);
-            response.sendRedirect("lista-clientes");
-        } catch (SQLException | RuntimeException e) {
-            request.setAttribute("erro", "Erro ao atualizar cliente: " + mensagemBanco(e));
+            request.setAttribute("erro", e.getMessage());
             request.setAttribute("editar", true);
             request.setAttribute("cliente", cliente);
             request.setAttribute("documentoAtual", documentoAtual);
             request.getRequestDispatcher("form-cliente.jsp").forward(request, response);
         }
+    }
+
+    private void excluir(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        String documento = request.getParameter("documento");
+
+        try {
+            new ClienteService().excluir(documento);
+            response.sendRedirect("lista-clientes");
+        } catch (RuntimeException e) {
+            request.setAttribute("erro", e.getMessage());
+            mostrarLista(request, response);
+        }
+    }
+
+    private void mostrarLista(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        try {
+            request.setAttribute("listaClientes", new ClienteService().listar());
+        } catch (RuntimeException e) {
+            request.setAttribute("erro", e.getMessage());
+        }
+
+        request.getRequestDispatcher("lista-clientes.jsp").forward(request, response);
     }
 
     private Cliente montarCliente(HttpServletRequest request) {
@@ -181,17 +194,5 @@ public class ClienteServlet extends HttpServlet {
         } catch (NumberFormatException e) {
             return null;
         }
-    }
-
-    private String mensagemBanco(Exception e) {
-        Throwable causa = e.getCause();
-        String texto = e.getMessage();
-        if (causa != null) {
-            texto = causa.getMessage();
-        }
-        if (texto != null && texto.contains("duplicate")) {
-            return "já existe um cliente com esse CPF/CNPJ";
-        }
-        return texto != null ? texto : e.getMessage();
     }
 }
