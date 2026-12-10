@@ -11,6 +11,7 @@ Sistema web para cadastrar clientes, produtos e entregas, e acompanhar o status 
 ## Tecnologias
 
 - Java 17
+- HTML, CSS e JavaScript
 - Servlet e JSP
 - JSTL
 - PostgreSQL
